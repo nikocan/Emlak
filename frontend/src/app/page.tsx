@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Map from '@/components/Map'
+import dynamic from 'next/dynamic'
+const Map = dynamic(() => import('@/components/Map'), { ssr: false })
 import PropertyList from '@/components/PropertyList'
 import FilterPanel from '@/components/FilterPanel'
 import StatsPanel from '@/components/StatsPanel'
