@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fafafa">
+  <title>Ev Bul | Emlak İlanları</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{color-scheme:light;--bg:#fafafa;--surface:#fff;--text:#111827;--muted:#626874;--border:#e5e7eb;--field:#fff;--soft:#f3f4f6;--blue-soft:#eff6ff}
+    body[data-theme="dark"]{color-scheme:dark;--bg:#0b1220;--surface:#172131;--text:#f3f6fb;--muted:#b7c1d0;--border:#344155;--field:#111b2b;--soft:#222e40;--blue-soft:#19375d}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:Inter,system-ui,sans-serif;background:var(--bg)!important;color:var(--text)!important;min-width:320px}
+    button,a,select,input,textarea{font:inherit}
+    button,a{touch-action:manipulation}
+    button{cursor:pointer}
+    button:disabled{cursor:wait;opacity:.65}
+    :focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+    .surface{background:var(--surface);border:1px solid var(--border)}
+    .muted{color:var(--muted)}
+    .soft{background:var(--soft)}
+    .rule{border-color:var(--border)}
+    .field{background:var(--field);color:var(--text);border:1px solid var(--border);border-radius:12px;min-height:48px;outline:none}
+    .field:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+    .field::placeholder{color:var(--muted)}
+    .control{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0;border-radius:12px;font-weight:600;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+    .credit-step:disabled{cursor:not-allowed;opacity:.5}
+    .control:active,.listing-card:active{transform:scale(.975)}
+    .outline-control{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+    .outline-control:hover{border-color:#2563eb}
+    .primary-control{background:#111827;color:#fff}
+    .primary-control:hover{background:#25344d}
+    .accent-control{background:#2563eb;color:#fff}
+    .accent-control:hover{background:#1d4ed8}
+    .listing-card{transition:transform .2s ease,border-color .2s ease;overflow:hidden}
+    .listing-card:hover{transform:translateY(-3px);border-color:#93b4f6}
+    .photo-wrap{background:linear-gradient(135deg,#2563eb,#14b8a6 55%,#f59e0b);position:relative;overflow:hidden}
+    .photo-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+    .photo-wrap.image-fallback::after{content:"⌂";position:absolute;inset:0;display:grid;place-items:center;font-size:96px;font-weight:700;color:#fff}
+    .badge{background:#111827;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+    .enter{animation:appear .28s ease both}
+    @keyframes appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+    #modal-root:not(:empty){position:fixed;inset:0;z-index:50}
+    .modal-shade{background:rgba(7,15,29,.72)}
+    .toast{animation:appear .25s ease both}
+    .nav-link.active{background:var(--blue-soft);color:var(--text);border-color:#2563eb}
+    .nav-link{border:1px solid transparent}
+    .heart-on{color:#be123c}
+    .heart-off{color:var(--text)}
+    .heart-on svg{fill:#be123c}
+    .compare-scroll{overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+    .compare-column{scroll-snap-align:start}
+    .scroll-hide::-webkit-scrollbar{display:none}
+    @media(max-width:899px){.desktop-nav{display:none!important}}
+    @media(min-width:900px){.mobile-menu-button,.mobile-menu{display:none!important}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body class="bg-[#fafafa] text-[#111827]">
+  <header class="surface sticky top-0 z-30 border-x-0 border-t-0">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
+      <button type="button" data-action="home" class="control mr-auto gap-2 rounded-none text-[19px] font-extrabold tracking-tight" aria-label="Ev Bul ana sayfa">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-[#2563eb] text-white" aria-hidden="true">⌂</span><span>Ev Bul<span class="text-[#2563eb]">.</span></span>
+      </button>
+      <nav class="desktop-nav mr-3 flex shrink-0 items-center gap-2" aria-label="Ana menü">
+        <button type="button" data-action="nav-all" class="nav-link control px-4">İlanlar</button>
+        <button type="button" data-action="nav-favorites" class="nav-link control px-4">Favoriler <span id="desktop-fav-count"></span></button>
+        <button type="button" data-action="nav-compare" class="nav-link control px-4">Karşılaştır <span id="desktop-compare-count"></span></button>
+      </nav>
+      <button type="button" data-action="theme" class="control outline-control h-11 w-11 p-0" aria-label="Koyu temaya geç" title="Tema değiştir"></button>
+      <button type="button" data-action="sound" class="control outline-control h-11 w-11 p-0" aria-label="Sesleri aç" title="Ses efektleri"></button>
+      <button type="button" data-action="open-form" class="control accent-control px-3 text-sm sm:px-4"><span aria-hidden="true">＋</span><span class="hidden sm:inline">İlan ekle</span><span class="sm:hidden">Ekle</span></button>
+      <button type="button" data-action="menu" class="mobile-menu-button control outline-control h-11 w-11 p-0" aria-label="Menüyü aç" aria-expanded="false" aria-controls="mobile-menu">☰</button>
+    </div>
+    <nav id="mobile-menu" class="mobile-menu hidden border-t px-4 py-3 sm:px-6" style="border-color:var(--border)" aria-label="Mobil menü">
+      <div class="mx-auto flex max-w-7xl flex-col gap-2">
+        <button type="button" data-action="nav-all" class="nav-link control justify-start px-4">Tüm ilanlar</button>
+        <button type="button" data-action="nav-favorites" class="nav-link control justify-start px-4">Favoriler <span id="mobile-fav-count"></span></button>
+        <button type="button" data-action="nav-compare" class="nav-link control justify-start px-4">Karşılaştır <span id="mobile-compare-count"></span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="app" class="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 lg:px-8" aria-live="polite"></main>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="pointer-events-none fixed bottom-5 left-4 right-4 z-[70] flex justify-center" role="status" aria-live="polite"></div>
+
+  <script>
+    const SAMPLE = [
+      {id:"ornek-1",title:"Geniş balkonlu, aydınlık daire",city:"İstanbul",district:"Kadıköy",type:"Daire",purpose:"Satılık",rooms:"3+1",area:125,price:7850000,description:"Moda sahiline yakın, gün boyu ışık alan ferah bir daire. Geniş balkon, ayrı mutfak ve kullanışlı oda planı sunar.",seed:"istanbul-kadikoy-apartment",created:1764800000000},
+      {id:"ornek-2",title:"Bahçeli müstakil yaşam",city:"İzmir",district:"Urla",type:"Müstakil",purpose:"Satılık",rooms:"4+1",area:210,price:12950000,description:"Sakin bir sokakta, kendine ait bahçesi ve geniş yaşam alanlarıyla müstakil ev. Açık hava keyfi için ideal.",seed:"izmir-urla-house",created:1764700000000},
+      {id:"ornek-3",title:"Metroya yakın modern daire",city:"Ankara",district:"Çankaya",type:"Daire",purpose:"Kiralık",rooms:"2+1",area:95,price:32000,description:"Ulaşıma ve günlük ihtiyaçlara yakın konumda, aydınlık odalara sahip bakımlı bir kiralık daire.",seed:"ankara-cankaya-flat",created:1764600000000},
+      {id:"ornek-4",title:"Havuzlu ve teraslı villa",city:"Antalya",district:"Konyaaltı",type:"Villa",purpose:"Satılık",rooms:"5+1",area:310,price:22400000,description:"Geniş terası, özel havuzu ve ferah odalarıyla keyifli bir yaşam alanı. Sahile kısa sürüş mesafesinde.",seed:"antalya-villa-pool",created:1764500000000},
+      {id:"ornek-5",title:"Şehir merkezinde kullanışlı ofis",city:"Bursa",district:"Nilüfer",type:"Ofis",purpose:"Kiralık",rooms:"1+1",area:78,price:24500,description:"Çalışmaya uygun planı, merkezi konumu ve toplu taşımaya kolay erişimiyle pratik bir ofis.",seed:"bursa-modern-office",created:1764400000000},
+      {id:"ornek-6",title:"Park manzaralı yeni daire",city:"Eskişehir",district:"Tepebaşı",type:"Daire",purpose:"Satılık",rooms:"2+1",area:105,price:4250000,description:"Park manzarası ve ferah salonuyla öne çıkan, günlük yaşama uygun modern bir daire.",seed:"eskisehir-park-apartment",created:1764300000000}
+    ];
+    const LIST_KEY = "evbul_ilanlar_v1";
+    const FAV_KEY = "evbul_favoriler_v1";
+    const COMPARE_KEY = "evbul_karsilastirma_v1";
+    const THEME_KEY = "evbul_tema_v1";
+    const SOUND_KEY = "evbul_ses_v1";
+    const memory = {};
+    const state = {
+      listings:[],favorites:[],compare:[],view:"all",selected:null,loading:true,busy:false,storage:"local",
+      query:"",city:"",purpose:"",type:"",maxPrice:"",sort:"newest",
+      theme:read(THEME_KEY,"light")==="dark"?"dark":"light",
+      sound:read(SOUND_KEY,false)===true,menu:false,modal:null
+    };
+    let audioContext = null;
+    let toastTimer = null;
+    const priceFormat = new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0});
+    const numFormat = new Intl.NumberFormat("tr-TR");
+
+    function read(key,fallback){
+      try {const raw=localStorage.getItem(key);return raw===null?(key in memory?memory[key]:fallback):JSON.parse(raw);}
+      catch(error){return key in memory?memory[key]:fallback;}
+    }
+    function write(key,value){
+      memory[key]=value;
+      try{localStorage.setItem(key,JSON.stringify(value));}catch(error){}
+    }
+    function escapeHTML(value){
+      return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
+    function icon(name){
+      const paths={
+        heart:"<path d=\"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z\"/>",
+        search:"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/>",
+        pin:"<path d=\"M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>",
+        size:"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"m8 16 8-8M8 11V8h3m2 8h3v-3\"/>",
+        arrow:"<path d=\"m15 18-6-6 6-6\"/>",
+        sun:"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
+        moon:"<path d=\"M20.5 14.4A8.5 8.5 0 0 1 9.6 3.5a8.5 8.5 0 1 0 10.9 10.9Z\"/>",
+        volume:"<path d=\"M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12\"/>",
+        mute:"<path d=\"M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6\"/>"
+      };
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]||""}</svg>`;
+    }
+    function playSound(kind="tap"){
+      if(!state.sound)return;
+      try{
+        const AudioClass=window.AudioContext||window.webkitAudioContext;
+        if(!AudioClass)return;
+        audioContext=audioContext||new AudioClass();
+        if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+        const oscillator=audioContext.createOscillator();
+        const gain=audioContext.createGain();
+        const now=audioContext.currentTime;
+        oscillator.type="sine";
+        oscillator.frequency.setValueAtTime(kind==="save"?520:kind==="favorite"?620:410,now);
+        oscillator.frequency.exponentialRampToValueAtTime(kind==="save"?780:kind==="favorite"?850:530,now+.09);
+        gain.gain.setValueAtTime(.0001,now);
+        gain.gain.exponentialRampToValueAtTime(.055,now+.012);
+        gain.gain.exponentialRampToValueAtTime(.0001,now+.14);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now+.15);
+      }catch(error){}
+    }
+    function toast(message){
+      const root=document.getElementById("toast-root");
+      root.innerHTML=`<div class="toast rounded-xl bg-[#111827] px-5 py-3 text-center text-sm font-semibold text-white">${escapeHTML(message)}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>root.replaceChildren(),3300);
+    }
+    function updateHeader(){
+      document.body.dataset.theme=state.theme;
+      document.querySelector('meta[name="theme-color"]').content=state.theme==="dark"?"#0b1220":"#fafafa";
+      const themeButton=document.querySelector('[data-action="theme"]');
+      themeButton.innerHTML=icon(state.theme==="dark"?"sun":"moon");
+      themeButton.setAttribute("aria-label",state.theme==="dark"?"Açık temaya geç":"Koyu temaya geç");
+      const soundButton=document.querySelector('[data-action="sound"]');
+      soundButton.innerHTML=icon(state.sound?"volume":"mute");
+      soundButton.setAttribute("aria-label",state.sound?"Sesleri kapat":"Sesleri aç");
+      soundButton.setAttribute("aria-pressed",String(state.sound));
+      for(const id of ["desktop-fav-count","mobile-fav-count"])document.getElementById(id).textContent=`(${state.favorites.length})`;
+      for(const id of ["desktop-compare-count","mobile-compare-count"])document.getElementById(id).textContent=`(${state.compare.length})`;
+      const activeNav=state.view==="favorites"?"nav-favorites":state.view==="compare"?"nav-compare":"nav-all";
+      document.querySelectorAll(".nav-link").forEach(button=>button.classList.toggle("active",button.dataset.action===activeNav));
+      const menu=document.getElementById("mobile-menu");
+      menu.classList.toggle("hidden",!state.menu);
+      const menuButton=document.querySelector('[data-action="menu"]');
+      menuButton.setAttribute("aria-expanded",String(state.menu));
+      menuButton.setAttribute("aria-label",state.menu?"Menüyü kapat":"Menüyü aç");
+      menuButton.textContent=state.menu?"✕":"☰";
+    }
+    function visibleListings(){
+      const query=state.query.trim().toLocaleLowerCase("tr-TR");
+      const max=Number(state.maxPrice);
+      return state.listings.filter(item=>{
+        if(state.view==="favorites"&&!state.favorites.includes(item.id))return false;
+        if(query&&!`${item.title} ${item.city} ${item.district} ${item.description}`.toLocaleLowerCase("tr-TR").includes(query))return false;
+        if(state.city&&item.city!==state.city)return false;
+        if(state.purpose&&item.purpose!==state.purpose)return false;
+        if(state.type&&item.type!==state.type)return false;
+        if(state.maxPrice&&item.price>max)return false;
+        return true;
+      }).sort((a,b)=>state.sort==="low"?a.price-b.price:state.sort==="high"?b.price-a.price:b.created-a.created);
+    }
+    function photo(item,alt,extra=""){
+      return `<div class="photo-wrap ${extra}"><img src="https://picsum.photos/seed/${encodeURIComponent(item.seed)}/800/600" alt="${escapeHTML(alt)}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('image-fallback')"></div>`;
+    }
+    function card(item){
+      const isFavorite=state.favorites.includes(item.id);
+      return `<article class="listing-card surface enter rounded-xl">
+        <div class="relative">
+          <button type="button" data-action="detail" data-id="${escapeHTML(item.id)}" class="block w-full text-left" aria-label="${escapeHTML(item.title)} ilanını aç">
+            ${photo(item,`${item.city}, ${item.district} konumundaki ${item.title}`,"h-52 w-full sm:h-56")}
+          </button>
+          <span class="badge pointer-events-none absolute bottom-3 left-3">${escapeHTML(item.purpose)}</span>
+          <button type="button" data-action="favorite" data-id="${escapeHTML(item.id)}" class="control absolute right-3 top-3 h-11 w-11 border border-white bg-white p-0 ${isFavorite?"heart-on":"heart-off"}" aria-label="${isFavorite?"Favorilerden çıkar":"Favorilere ekle"}" aria-pressed="${isFavorite}">${icon("heart")}</button>
+          <button type="button" data-action="compare-toggle" data-id="${escapeHTML(item.id)}" class="control absolute bottom-3 right-3 min-h-11 border border-white px-3 text-sm ${state.compare.includes(item.id)?"accent-control":"outline-control"}" aria-label="${escapeHTML(item.title)} ilanını ${state.compare.includes(item.id)?"karşılaştırmadan çıkar":"karşılaştırmaya ekle"}" aria-pressed="${state.compare.includes(item.id)}">${state.compare.includes(item.id)?"✓ Seçildi":"＋ Karşılaştır"}</button>
+        </div>
+        <button type="button" data-action="detail" data-id="${escapeHTML(item.id)}" class="block w-full p-5 text-left">
+          <p class="text-xl font-extrabold tracking-tight">${priceFormat.format(item.price)}${item.purpose==="Kiralık"?'<span class="muted text-sm font-medium"> / ay</span>':""}</p>
+          <h3 class="mt-2 line-clamp-1 text-base font-semibold">${escapeHTML(item.title)}</h3>
+          <p class="muted mt-2 flex items-center gap-1 text-sm">${icon("pin")} ${escapeHTML(item.district)}, ${escapeHTML(item.city)}</p>
+          <div class="muted mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-4 text-sm font-medium rule"><span>${escapeHTML(item.type)}</span><span>${escapeHTML(item.rooms)}</span><span>${numFormat.format(item.area)} m²</span></div>
+        </button>
+      </article>`;
+    }
+    function options(values,selected,placeholder){
+      return `<option value="">${placeholder}</option>${values.map(value=>`<option value="${escapeHTML(value)}" ${selected===value?"selected":""}>${escapeHTML(value)}</option>`).join("")}`;
+    }
+    function renderList(){
+      const cities=[...new Set(state.listings.map(item=>item.city))].sort((a,b)=>a.localeCompare(b,"tr"));
+      const title=state.view==="favorites"?"Favorilerim":"Yeni bir yer, yeni bir başlangıç.";
+      document.getElementById("app").innerHTML=`
+        <section class="enter mb-8 overflow-hidden rounded-xl bg-[#111827] px-6 py-8 text-white sm:px-9 sm:py-10">
+          <div class="relative z-10 max-w-2xl">
+            <span class="mb-3 inline-flex rounded-lg bg-[#2563eb] px-3 py-1.5 text-xs font-bold text-white">EV BUL · EMLAK İLANLARI</span>
+            <h1 class="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">${title}</h1>
+            <p class="mt-3 max-w-xl text-sm leading-6 text-white sm:text-base">${state.view==="favorites"?"Beğendiğin ilanlar burada, yalnızca bu cihazda saklanır.":"Satılık ve kiralık seçenekleri keşfet; sana uygun yeri kolayca bul."}</p>
+          </div>
+          <div class="pointer-events-none absolute"></div>
+        </section>
+        <section aria-label="İlan arama ve filtreler" class="surface mb-7 rounded-xl p-4 sm:p-5">
+          <label for="search" class="mb-2 block text-sm font-semibold">Nerede yaşamak istersin?</label>
+          <div class="relative">
+            <span class="muted pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">${icon("search")}</span>
+            <input id="search" data-filter="query" type="search" class="field w-full pl-12 pr-4" placeholder="İl, ilçe veya ilan ara" value="${escapeHTML(state.query)}" autocomplete="off">
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+            <label class="block"><span class="muted mb-1.5 block text-xs font-semibold">İl</span><select data-filter="city" class="field w-full px-3 text-sm">${options(cities,state.city,"Tüm iller")}</select></label>
+            <label class="block"><span class="muted mb-1.5 block text-xs font-semibold">İlan türü</span><select data-filter="purpose" class="field w-full px-3 text-sm">${options(["Satılık","Kiralık"],state.purpose,"Tümü")}</select></label>
+            <label class="block"><span class="muted mb-1.5 block text-xs font-semibold">Emlak tipi</span><select data-filter="type" class="field w-full px-3 text-sm">${options(["Daire","Villa","Müstakil","Ofis"],state.type,"Tüm tipler")}</select></label>
+            <label class="block"><span class="muted mb-1.5 block text-xs font-semibold">En fazla fiyat (₺)</span><input data-filter="maxPrice" class="field w-full px-3 text-sm" type="number" min="0" step="1000" inputmode="numeric" placeholder="Sınır yok" value="${escapeHTML(state.maxPrice)}"></label>
+            <label class="col-span-2 block md:col-span-1"><span class="muted mb-1.5 block text-xs font-semibold">Sıralama</span><select data-filter="sort" class="field w-full px-3 text-sm"><option value="newest" ${state.sort==="newest"?"selected":""}>En yeni</option><option value="low" ${state.sort==="low"?"selected":""}>Fiyat: düşükten</option><option value="high" ${state.sort==="high"?"selected":""}>Fiyat: yüksekten</option></select></label>
+          </div>
+        </section>
+        <div id="results"></div>`;
+      renderResults();
+    }
+    function renderResults(){
+      const root=document.getElementById("results");
+      if(!root)return;
+      const items=visibleListings();
+      const average=items.length?Math.round(items.reduce((sum,item)=>sum+item.price,0)/items.length):0;
+      root.innerHTML=`
+        ${state.compare.length?`<div class="surface mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4"><p class="text-sm font-semibold">${state.compare.length} ilan seçildi · En fazla 4 ilan karşılaştırılabilir.</p><button type="button" data-action="nav-compare" class="control accent-control px-4 text-sm">Karşılaştırmayı aç</button></div>`:""}
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h2 class="text-xl font-bold tracking-tight">${state.view==="favorites"?"Favori ilanlar":"İlanları keşfet"}</h2><p class="muted mt-1 text-sm">${numFormat.format(items.length)} ilan gösteriliyor · Ortalama ${priceFormat.format(average)}</p></div>
+          <span class="surface rounded-lg px-3 py-2 text-xs font-semibold">${state.storage==="cloud"?"Ortak ilan listesi":"Bu cihazdaki ilan listesi"}</span>
+        </div>
+        ${items.length?`<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">${items.map(card).join("")}</div>`:`
+          <div class="surface rounded-xl px-6 py-14 text-center"><div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-xl bg-[#2563eb] text-3xl text-white">⌂</div>
+          <h3 class="text-lg font-bold">${state.view==="favorites"&&state.favorites.length===0?"Henüz favori ilan yok":"Bu ölçütlere uygun ilan bulunamadı"}</h3>
+          <p class="muted mx-auto mt-2 max-w-md text-sm">${state.view==="favorites"&&state.favorites.length===0?"Beğendiğin bir ilandaki kalp düğmesine dokun.":"Aramayı veya filtreleri değiştirmeyi dene."}</p>
+          <button type="button" data-action="${state.view==="favorites"&&state.favorites.length===0?"nav-all":"clear-filters"}" class="control accent-control mt-5 px-5">${state.view==="favorites"&&state.favorites.length===0?"İlanlara göz at":"Filtreleri temizle"}</button></div>`}`;
+    }
+    function renderCompare(){
+      const items=state.compare.map(id=>state.listings.find(item=>item.id===id)).filter(Boolean);
+      document.getElementById("app").innerHTML=`
+        <section class="enter mb-6">
+          <h1 class="text-3xl font-extrabold tracking-tight">İlan karşılaştırması</h1>
+          <p class="muted mt-2 text-sm leading-6">En fazla dört ilan seç. Telefonda tabloyu yana kaydırarak tüm ilanları inceleyebilirsin.</p>
+        </section>
+        ${items.length?`
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <p class="font-semibold">${items.length} / 4 ilan seçildi</p>
+            <button type="button" data-action="nav-all" class="control outline-control px-4 text-sm">${items.length<4?"＋ İlan seç":"İlanlara dön"}</button>
+          </div>
+          <div class="surface compare-scroll rounded-xl" role="region" aria-label="İlanların yan yana karşılaştırması" tabindex="0">
+            <div class="flex w-max min-w-full p-3 sm:p-4">
+              <div class="compare-column flex w-[100px] shrink-0 flex-col pr-2 text-xs font-semibold sm:w-36 sm:text-sm">
+                <div class="flex h-[170px] items-end pb-3">Özellik</div>
+                <div class="flex h-20 items-center border-t rule">Fiyat</div>
+                <div class="flex h-20 items-center border-t rule">Metrekare</div>
+                <div class="flex h-20 items-center border-t rule">Oda sayısı</div>
+                <div class="flex h-20 items-center border-t rule">Konum</div>
+              </div>
+              ${items.map(item=>`
+                <div class="compare-column w-[190px] shrink-0 border-l px-3 rule sm:w-60 sm:px-4">
+                  <div class="flex h-[170px] flex-col justify-between pb-3">
+                    <button type="button" data-action="detail" data-id="${escapeHTML(item.id)}" class="min-h-11 text-left text-sm font-bold leading-5 hover:underline">${escapeHTML(item.title)}</button>
+                    <span class="muted text-xs">${escapeHTML(item.purpose)} · ${escapeHTML(item.type)}</span>
+                    <button type="button" data-action="compare-toggle" data-id="${escapeHTML(item.id)}" class="control outline-control min-h-11 w-full px-2 text-xs" aria-label="${escapeHTML(item.title)} ilanını karşılaştırmadan çıkar">✕ Karşılaştırmadan çıkar</button>
+                  </div>
+                  <div class="flex h-20 items-center border-t text-sm font-bold rule">${priceFormat.format(item.price)}${item.purpose==="Kiralık"?'<span class="muted ml-1 text-xs font-medium">/ ay</span>':""}</div>
+                  <div class="flex h-20 items-center border-t text-sm font-semibold rule">${numFormat.format(item.area)} m²</div>
+                  <div class="flex h-20 items-center border-t text-sm font-semibold rule">${escapeHTML(item.rooms)}</div>
+                  <div class="flex h-20 items-center border-t text-sm font-semibold leading-5 rule">${escapeHTML(item.district)}, ${escapeHTML(item.city)}</div>
+                </div>`).join("")}
+            </div>
+          </div>`:`
+          <div class="surface rounded-xl px-6 py-14 text-center">
+            <h2 class="text-lg font-bold">Karşılaştırılacak ilan seçilmedi</h2>
+            <p class="muted mt-2 text-sm">İlanlardaki karşılaştırma düğmesine dokunarak seçim yapabilirsin.</p>
+            <button type="button" data-action="nav-all" class="control accent-control mt-5 px-5">İlanlara göz at</button>
+          </div>`}`;
+    }
+    function renderDetail(){
+      const item=state.listings.find(entry=>entry.id===state.selected);
+      if(!item){state.selected=null;state.view="all";renderList();return;}
+      const favorite=state.favorites.includes(item.id);
+      document.getElementById("app").innerHTML=`
+        <button type="button" data-action="back" class="control outline-control mb-5 px-4 text-sm">${icon("arrow")} ${state.view==="compare"?"Karşılaştırmaya dön":"İlanlara dön"}</button>
+        <article class="enter grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]">
+          ${photo(item,`${item.city}, ${item.district} konumundaki ${item.title} ilanının görseli`,"h-[270px] w-full rounded-xl sm:h-[440px] lg:h-[550px]")}
+          <div class="surface h-fit rounded-xl p-5 sm:p-7">
+            <div class="mb-5 flex items-start justify-between gap-3">
+              <span class="badge">${escapeHTML(item.purpose)}</span>
+              <button type="button" data-action="favorite" data-id="${escapeHTML(item.id)}" class="control outline-control ${favorite?"heart-on":"heart-off"} gap-2 px-3 text-sm" aria-label="${favorite?"Favorilerden çıkar":"Favorilere ekle"}" aria-pressed="${favorite}">${icon("heart")} <span>${favorite?"Favorimde":"Favorile"}</span></button>
+            </div>
+            <p class="text-2xl font-extrabold tracking-tight sm:text-3xl">${priceFormat.format(item.price)}${item.purpose==="Kiralık"?'<span class="muted text-base font-medium"> / ay</span>':""}</p>
+            <h1 class="mt-3 text-xl font-bold leading-snug">${escapeHTML(item.title)}</h1>
+            <p class="muted mt-3 flex items-center gap-2 text-sm">${icon("pin")} ${escapeHTML(item.district)}, ${escapeHTML(item.city)}</p>
+            <div class="my-6 grid grid-cols-3 gap-2 border-y py-5 text-center rule">
+              <div><p class="muted text-xs">Emlak tipi</p><p class="mt-1 text-sm font-bold">${escapeHTML(item.type)}</p></div>
+              <div><p class="muted text-xs">Oda sayısı</p><p class="mt-1 text-sm font-bold">${escapeHTML(item.rooms)}</p></div>
+              <div><p class="muted text-xs">Alan</p><p class="mt-1 text-sm font-bold">${numFormat.format(item.area)} m²</p></div>
+            </div>
+            <h2 class="text-base font-bold">İlan hakkında</h2>
+            <p class="muted mt-2 whitespace-pre-line text-sm leading-7">${escapeHTML(item.description)}</p>
+            <div class="mt-7 flex flex-wrap gap-2 border-t pt-5 rule">
+              <button type="button" data-action="compare-toggle" data-id="${escapeHTML(item.id)}" class="control ${state.compare.includes(item.id)?"accent-control":"outline-control"} px-5 text-sm" aria-pressed="${state.compare.includes(item.id)}">${state.compare.includes(item.id)?"✓ Karşılaştırmadan çıkar":"＋ Karşılaştırmaya ekle"}</button>
+              ${item.purpose==="Satılık"?'<button type="button" data-action="credit" class="control accent-control px-5 text-sm">Kredi hesapla</button>':""}
+              <button type="button" data-action="edit" data-id="${escapeHTML(item.id)}" class="control outline-control px-5 text-sm">İlanı düzenle</button>
+              <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" class="control outline-control px-5 text-sm">İlanı sil</button>
+            </div>
+          </div>
+        </article>`;
+    }
+    function render(){
+      updateHeader();
+      if(state.loading){
+        document.getElementById("app").innerHTML=`<div class="surface mt-6 rounded-xl p-10 text-center" role="status"><div class="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-4 border-[#2563eb] border-t-transparent"></div><p class="font-semibold">İlanlar yükleniyor…</p></div>`;
+        return;
+      }
+      if(state.selected)renderDetail();
+      else if(state.view==="compare")renderCompare();
+      else renderList();
+    }
+    function openCredit(){
+      const item=state.listings.find(entry=>entry.id===state.selected);
+      if(!item||item.purpose!=="Satılık"||state.modal)return;
+      state.modal="credit";
+      document.getElementById("modal-root").innerHTML=`
+        <div class="modal-shade flex h-full items-end justify-center p-0 sm:items-center sm:p-5" data-action="modal-backdrop">
+          <section class="surface enter flex max-h-[94dvh] w-full max-w-lg flex-col rounded-t-xl sm:rounded-xl" role="dialog" aria-modal="true" aria-labelledby="credit-title">
+            <div class="flex items-center justify-between gap-3 border-b px-5 py-4 rule">
+              <h2 id="credit-title" class="text-xl font-bold">Kredi hesaplayıcısı</h2>
+              <button type="button" data-action="close-modal" class="control outline-control h-11 w-11 p-0" aria-label="Pencereyi kapat">✕</button>
+            </div>
+            <div class="overflow-y-auto px-5 py-5">
+              <p class="muted text-sm">${escapeHTML(item.title)}</p>
+              <p class="mt-1 text-xl font-extrabold">İlan fiyatı: ${priceFormat.format(item.price)}</p>
+              <div id="credit-fields" class="mt-5 grid gap-4">
+                <label><span class="mb-1.5 block text-sm font-semibold">Peşinat (₺)</span><input id="credit-down" class="field w-full px-3" type="number" inputmode="numeric" min="0" max="${item.price}" step="1" value="${Math.round(item.price*.2)}"></label>
+                <fieldset>
+                  <legend class="muted mb-2 text-xs font-semibold">Hızlı peşinat seçimi</legend>
+                  <div class="grid grid-cols-4 gap-2">
+                    ${[0,20,50,100].map(percent=>`<button type="button" data-action="credit-down-preset" data-percent="${percent}" class="control outline-control w-full px-1 text-sm" aria-label="İlan fiyatının yüzde ${percent} kadarını peşinat seç" aria-pressed="false">%${percent}</button>`).join("")}
+                  </div>
+                </fieldset>
+                <label><span class="mb-1.5 block text-sm font-semibold">Vade (ay)</span><input id="credit-months" class="field w-full px-3" type="number" inputmode="numeric" min="1" max="360" step="1" value="120"></label>
+                <fieldset>
+                  <legend class="muted mb-2 text-xs font-semibold">Vadeyi değiştir</legend>
+                  <div class="flex gap-2">
+                    <button type="button" data-action="credit-term-step" data-step="-12" class="credit-step control outline-control flex-1 px-3 text-sm" aria-label="Vadeyi 12 ay azalt">− 12 ay</button>
+                    <button type="button" data-action="credit-term-step" data-step="12" class="credit-step control outline-control flex-1 px-3 text-sm" aria-label="Vadeyi 12 ay artır">＋ 12 ay</button>
+                  </div>
+                </fieldset>
+                <label><span class="mb-1.5 block text-sm font-semibold">Aylık faiz oranı (%)</span><input id="credit-rate" class="field w-full px-3" type="number" inputmode="decimal" min="0" max="20" step="any" value="2.5"></label>
+              </div>
+              <div id="credit-result" class="mt-5" role="status" aria-live="polite" aria-atomic="true"></div>
+              <p class="muted mt-4 text-xs leading-5">Bu hesaplama yalnızca tahmindir. Bankanın koşulları, vergiler, sigorta ve diğer masraflar dahil değildir; gerçek ödeme değişebilir.</p>
+            </div>
+          </section>
+        </div>`;
+      document.body.style.overflow="hidden";
+      updateCredit();
+      document.getElementById("credit-down").focus();
+    }
+    function calculateCreditPayment(loan,months,rate){
+      if(rate===0)return loan/months;
+      return loan*rate/(-Math.expm1(-months*Math.log1p(rate)));
+    }
+    function creditScenariosValid(){
+      const price=7850000,rate=.025;
+      const firstLoan=price-1570000;
+      const higherDownLoan=price-3140000;
+      const firstPayment=calculateCreditPayment(firstLoan,120,rate);
+      const higherDownPayment=calculateCreditPayment(higherDownLoan,120,rate);
+      const longerTermPayment=calculateCreditPayment(firstLoan,180,rate);
+      return Number.isFinite(firstPayment)
+        &&higherDownLoan<firstLoan
+        &&higherDownPayment<firstPayment
+        &&longerTermPayment<firstPayment
+        &&calculateCreditPayment(price,120,rate)>0
+        &&calculateCreditPayment(0,120,rate)===0
+        &&Math.abs(calculateCreditPayment(firstLoan,120,0)-firstLoan/120)<.001;
+    }
+    function updateCredit(){
+      if(state.modal!=="credit")return;
+      const item=state.listings.find(entry=>entry.id===state.selected);
+      const result=document.getElementById("credit-result");
+      if(!item||!result)return;
+      const downField=document.getElementById("credit-down");
+      const monthsField=document.getElementById("credit-months");
+      const rateField=document.getElementById("credit-rate");
+      const down=Number(downField.value);
+      const months=Number(monthsField.value);
+      const rate=Number(rateField.value)/100;
+      const validDown=downField.value!==""&&downField.validity.valid&&Number.isFinite(down)&&down>=0&&down<=item.price;
+      document.querySelectorAll('[data-action="credit-down-preset"]').forEach(button=>{
+        const preset=Math.round(item.price*Number(button.dataset.percent)/100);
+        button.setAttribute("aria-pressed",String(validDown&&down===preset));
+      });
+      const validMonths=monthsField.value!==""&&monthsField.validity.valid&&Number.isInteger(months)&&months>=1&&months<=360;
+      document.querySelectorAll('[data-action="credit-term-step"]').forEach(button=>{
+        button.disabled=validMonths&&(Number(button.dataset.step)<0?months<=1:months>=360);
+      });
+      if(!downField.value||!downField.validity.valid||!Number.isFinite(down)||down<0||down>item.price){
+        result.innerHTML=`<p class="rounded-xl bg-[#fff1f2] p-4 text-sm font-semibold text-[#9f1239]">Peşinat 0 ₺ ile ilan fiyatı olan ${priceFormat.format(item.price)} arasında olmalı.</p>`;
+        return;
+      }
+      if(!monthsField.value||!monthsField.validity.valid||!Number.isInteger(months)||months<1||months>360){
+        result.innerHTML=`<p class="rounded-xl bg-[#fff1f2] p-4 text-sm font-semibold text-[#9f1239]">Vade için 1 ile 360 arasında bir tam ay sayısı gir.</p>`;
+        return;
+      }
+      if(!rateField.value||!rateField.validity.valid||!Number.isFinite(rate)||rate<0||rate>0.2){
+        result.innerHTML=`<p class="rounded-xl bg-[#fff1f2] p-4 text-sm font-semibold text-[#9f1239]">Aylık faiz oranı için %0 ile %20 arasında bir değer gir.</p>`;
+        return;
+      }
+      if(!creditScenariosValid()){
+        result.innerHTML=`<p class="rounded-xl bg-[#fff1f2] p-4 text-sm font-semibold text-[#9f1239]">Ödeme hesaplaması doğrulanamadı. Lütfen bu sonucu kullanma.</p>`;
+        return;
+      }
+      const loan=item.price-down;
+      const payment=calculateCreditPayment(loan,months,rate);
+      const total=payment*months;
+      result.innerHTML=`
+        <div class="rounded-xl border p-5 rule" style="background:var(--blue-soft)">
+          ${loan===0?`<p class="mb-3 text-sm font-semibold">Peşinat ilan fiyatına eşit. Kredi kullanmana gerek yok.</p>`:down===0?`<p class="mb-3 text-sm font-semibold">Sıfır peşinat seçildi; ilan fiyatının tamamı kredi tutarı olarak hesaplandı.</p>`:""}
+          <p class="text-sm font-semibold">Tahmini aylık ödeme · ${months} ay</p>
+          <p class="mt-1 break-words text-3xl font-extrabold tracking-tight">${priceFormat.format(payment)}</p>
+          <div class="mt-4 grid grid-cols-2 gap-4 border-t pt-4 text-sm rule">
+            <div><p class="muted">Kredi tutarı</p><p class="mt-1 font-bold">${priceFormat.format(loan)}</p></div>
+            <div><p class="muted">Toplam geri ödeme</p><p class="mt-1 font-bold">${priceFormat.format(total)}</p></div>
+          </div>
+        </div>`;
+    }
+    function closeModal(){
+      state.modal=null;
+      document.getElementById("modal-root").replaceChildren();
+      document.body.style.overflow="";
+    }
+    function openForm(id=null){
+      if(state.busy)return;
+      const item=id?state.listings.find(entry=>entry.id===id):null;
+      if(id&&!item)return;
+      state.modal=id||"new";
+      const value=(key)=>escapeHTML(item?.[key]??"");
+      const select=(name,values,defaultValue)=>`<select class="field w-full px-3" id="form-${name}" name="${name}" required>${values.map(option=>`<option value="${escapeHTML(option)}" ${(item?.[name]||defaultValue)===option?"selected":""}>${escapeHTML(option)}</option>`).join("")}</select>`;
+      document.getElementById("modal-root").innerHTML=`
+        <div class="modal-shade flex h-full items-end justify-center p-0 sm:items-center sm:p-5" data-action="modal-backdrop">
+          <section class="surface enter flex max-h-[94dvh] w-full max-w-2xl flex-col rounded-t-xl sm:rounded-xl" role="dialog" aria-modal="true" aria-labelledby="form-title">
+            <div class="flex items-center justify-between gap-3 border-b px-5 py-4 sm:px-7 rule">
+              <div><h2 id="form-title" class="text-xl font-bold">${item?"İlanı düzenle":"Yeni ilan ekle"}</h2><p class="muted mt-1 text-xs">İlan bilgilerini doldur. Kişisel bilgi ekleme.</p></div>
+              <button type="button" data-action="close-modal" class="control outline-control h-11 w-11 p-0" aria-label="Pencereyi kapat">✕</button>
+            </div>
+            <form id="listing-form" class="scroll-hide overflow-y-auto px-5 py-5 sm:px-7">
+              <div class="grid gap-4 sm:grid-cols-2">
+                <label class="sm:col-span-2"><span class="mb-1.5 block text-sm font-semibold">İlan başlığı *</span><input class="field w-full px-3" name="title" maxlength="80" minlength="5" required placeholder="Örn. Balkonlu aydınlık daire" value="${value("title")}"></label>
+                <label><span class="mb-1.5 block text-sm font-semibold">İl *</span><input class="field w-full px-3" name="city" maxlength="35" required placeholder="Örn. İstanbul" value="${value("city")}"></label>
+                <label><span class="mb-1.5 block text-sm font-semibold">İlçe *</span><input class="field w-full px-3" name="district" maxlength="35" required placeholder="Örn. Kadıköy" value="${value("district")}"></label>
+                <label><span class="mb-1.5 block text-sm font-semibold">İlan türü *</span>${select("purpose",["Satılık","Kiralık"],"Satılık")}</label>
+                <label><span class="mb-1.5 block text-sm font-semibold">Emlak tipi *</span>${select("type",["Daire","Villa","Müstakil","Ofis"],"Daire")}</label>
+                <label><span class="mb-1.5 block text-sm font-semibold">Oda sayısı *</span>${select("rooms",["1+1","2+1","3+1","4+1","5+1"],"2+1")}</label>
+                <label><span class="mb-1.5 block text-sm font-semibold">Alan (m²) *</span><input class="field w-full px-3" name="area" type="number" inputmode="numeric" min="1" max="100000" step="1" required placeholder="Örn. 120" value="${value("area")}"></label>
+                <label class="sm:col-span-2"><span class="mb-1.5 block text-sm font-semibold">Fiyat (₺) *</span><input class="field w-full px-3" name="price" type="number" inputmode="numeric" min="1" max="10000000000" step="1" required placeholder="Örn. 4500000" value="${value("price")}"></label>
+                <label class="sm:col-span-2"><span class="mb-1.5 block text-sm font-semibold">Açıklama *</span><textarea class="field w-full resize-y px-3 py-3" name="description" rows="4" minlength="15" maxlength="1000" required placeholder="Evin öne çıkan özelliklerini anlat">${value("description")}</textarea></label>
+              </div>
+              <p id="form-error" class="mt-3 hidden text-sm font-semibold text-[#b91c1c]" role="alert"></p>
+              <div class="mt-5 flex justify-end gap-2 border-t pt-5 rule">
+                <button type="button" data-action="close-modal" class="control outline-control px-5 text-sm">Vazgeç</button>
+                <button type="submit" id="form-submit" class="control accent-control px-5 text-sm">${item?"Değişiklikleri kaydet":"İlanı yayınla"}</button>
+              </div>
+            </form>
+          </section>
+        </div>`;
+      document.body.style.overflow="hidden";
+      document.querySelector('#listing-form [name="title"]').focus();
+    }
+    async function saveListings(next){
+      if(state.busy)return false;
+      state.busy=true;
+      try{
+        if(state.storage==="cloud")await window.GitmappDB.set(LIST_KEY,next);
+        else write(LIST_KEY,next);
+        state.listings=next;
+        write(LIST_KEY,next);
+        return true;
+      }catch(error){
+        toast("İlan kaydedilemedi. Bağlantıyı kontrol edip tekrar dene.");
+        return false;
+      }finally{state.busy=false;}
+    }
+    async function init(){
+      render();
+      try{
+        if(window.GitmappDB&&typeof window.GitmappDB.get==="function"&&typeof window.GitmappDB.set==="function"){
+          const stored=await window.GitmappDB.get(LIST_KEY);
+          if(Array.isArray(stored)){
+            state.listings=stored;
+          }else{
+            state.listings=SAMPLE.map(item=>({...item}));
+            await window.GitmappDB.set(LIST_KEY,state.listings);
+          }
+          state.storage="cloud";
+          write(LIST_KEY,state.listings);
+        }else{
+          const stored=read(LIST_KEY,null);
+          state.listings=Array.isArray(stored)?stored:SAMPLE.map(item=>({...item}));
+          if(!Array.isArray(stored))write(LIST_KEY,state.listings);
+        }
+      }catch(error){
+        const cached=read(LIST_KEY,null);
+        state.listings=Array.isArray(cached)?cached:SAMPLE.map(item=>({...item}));
+        state.storage="local";
+        toast("Ortak kayıt açılamadı; ilanlar bu cihazda gösteriliyor.");
+      }
+      state.compare=state.compare.filter(id=>state.listings.some(item=>item.id===id)).slice(0,4);
+      write(COMPARE_KEY,state.compare);
+      state.loading=false;
+      render();
+    }
+    document.addEventListener("click",async event=>{
+      const button=event.target.closest("[data-action]");
+      if(!button)return;
+      const action=button.dataset.action;
+      const id=button.dataset.id;
+      if(action==="modal-backdrop"){if(event.target===button)closeModal();return;}
+      if(action==="close-modal"){closeModal();playSound();return;}
+      if(action==="menu"){state.menu=!state.menu;updateHeader();playSound();return;}
+      if(action==="theme"){state.theme=state.theme==="light"?"dark":"light";write(THEME_KEY,state.theme);updateHeader();playSound();return;}
+      if(action==="sound"){
+        state.sound=!state.sound;
+        write(SOUND_KEY,state.sound);
+        updateHeader();
+        if(state.sound)playSound("save");
+        toast(state.sound?"Ses efektleri açık":"Ses efektleri kapalı");
+        return;
+      }
+      if(action==="credit-down-preset"||action==="credit-term-step"){
+        if(state.modal!=="credit")return;
+        const item=state.listings.find(entry=>entry.id===state.selected);
+        if(!item)return;
+        if(action==="credit-down-preset"){
+          document.getElementById("credit-down").value=Math.round(item.price*Number(button.dataset.percent)/100);
+        }else{
+          const field=document.getElementById("credit-months");
+          const current=Number(field.value);
+          field.value=Math.min(360,Math.max(1,(Number.isInteger(current)&&current>=1&&current<=360?current:120)+Number(button.dataset.step)));
+        }
+        updateCredit();playSound();return;
+      }
+      if(action==="open-form"){state.menu=false;updateHeader();openForm();playSound();return;}
+      if(action==="nav-all"||action==="nav-favorites"||action==="nav-compare"||action==="home"){
+        state.view=action==="nav-favorites"?"favorites":action==="nav-compare"?"compare":"all";
+        state.selected=null;state.menu=false;
+        render();window.scrollTo({top:0,behavior:"smooth"});playSound();return;
+      }
+      if(action==="back"){state.selected=null;render();window.scrollTo({top:0,behavior:"smooth"});playSound();return;}
+      if(action==="detail"){state.selected=id;render();window.scrollTo({top:0,behavior:"smooth"});playSound();return;}
+      if(action==="compare-toggle"){
+        if(!state.listings.some(item=>item.id===id))return;
+        if(state.compare.includes(id)){
+          state.compare=state.compare.filter(value=>value!==id);
+          toast("İlan karşılaştırmadan çıkarıldı");
+        }else{
+          if(state.compare.length>=4){toast("En fazla 4 ilan karşılaştırabilirsin");return;}
+          state.compare=[...state.compare,id];
+          toast("İlan karşılaştırmaya eklendi");
+        }
+        write(COMPARE_KEY,state.compare);
+        if(state.selected)renderDetail();
+        else if(state.view==="compare")renderCompare();
+        else renderResults();
+        updateHeader();playSound("favorite");return;
+      }
+      if(action==="favorite"){
+        if(!state.listings.some(item=>item.id===id))return;
+        state.favorites=state.favorites.includes(id)?state.favorites.filter(value=>value!==id):[...state.favorites,id];
+        write(FAV_KEY,state.favorites);
+        if(state.selected)renderDetail();else renderResults();
+        updateHeader();playSound("favorite");
+        toast(state.favorites.includes(id)?"Favorilere eklendi":"Favorilerden çıkarıldı");return;
+      }
+      if(action==="clear-filters"){
+        Object.assign(state,{query:"",city:"",purpose:"",type:"",maxPrice:"",sort:"newest"});
+        render();playSound();return;
+      }
+      if(action==="edit"){openForm(id);playSound();return;}
+      if(action==="credit"){openCredit();playSound();return;}
+      if(action==="delete"){
+        if(state.busy)return;
+        const item=state.listings.find(entry=>entry.id===id);
+        if(!item)return;
+        if(!window.confirm(`“${item.title}” ilanını silmek istiyor musun?`))return;
+        const ok=await saveListings(state.listings.filter(entry=>entry.id!==id));
+        if(ok){
+          state.favorites=state.favorites.filter(value=>value!==id);
+          write(FAV_KEY,state.favorites);
+          state.compare=state.compare.filter(value=>value!==id);
+          write(COMPARE_KEY,state.compare);
+          state.selected=null;render();toast("İlan silindi");playSound("save");
+        }
+      }
+    });
+    document.addEventListener("input",event=>{
+      if(event.target.closest("#credit-fields")){updateCredit();return;}
+      const key=event.target.dataset.filter;
+      if(key==="query"||key==="maxPrice"){
+        state[key]=event.target.value;
+        renderResults();
+      }
+    });
+    document.addEventListener("change",event=>{
+      const key=event.target.dataset.filter;
+      if(["city","purpose","type","sort"].includes(key)){
+        state[key]=event.target.value;
+        renderResults();
+        playSound();
+      }
+    });
+    document.addEventListener("submit",async event=>{
+      if(event.target.id!=="listing-form")return;
+      event.preventDefault();
+      if(state.busy)return;
+      const form=event.target;
+      if(!form.reportValidity())return;
+      const values=Object.fromEntries(new FormData(form).entries());
+      for(const field of ["title","city","district","description"])values[field]=String(values[field]).trim();
+      const error=document.getElementById("form-error");
+      if(values.title.length<5||!values.city||!values.district||values.description.length<15){
+        error.textContent="Başlık en az 5, açıklama en az 15 karakter olmalı; il ve ilçe boş bırakılamaz.";
+        error.classList.remove("hidden");return;
+      }
+      const price=Number(values.price),area=Number(values.area);
+      if(!Number.isSafeInteger(price)||price<1||price>10000000000||!Number.isSafeInteger(area)||area<1||area>100000){
+        error.textContent="Fiyat ve alan için geçerli, pozitif tam sayılar gir.";
+        error.classList.remove("hidden");return;
+      }
+      error.classList.add("hidden");
+      const existing=state.modal==="new"?null:state.listings.find(entry=>entry.id===state.modal);
+      if(state.modal!=="new"&&!existing){toast("Bu ilan artık bulunamıyor.");closeModal();render();return;}
+      const item={
+        id:existing?.id||`ilan-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+        title:values.title,city:values.city,district:values.district,purpose:values.purpose,
+        type:values.type,rooms:values.rooms,area,price,description:values.description,
+        seed:existing?.seed||`emlak-${({Daire:"apartment",Villa:"villa",Müstakil:"house",Ofis:"office"})[values.type]}`,
+        created:existing?.created||Date.now()
+      };
+      const submit=document.getElementById("form-submit");
+      submit.disabled=true;submit.textContent="Kaydediliyor…";
+      const next=existing?state.listings.map(entry=>entry.id===existing.id?item:entry):[item,...state.listings];
+      const ok=await saveListings(next);
+      if(ok){
+        closeModal();state.selected=item.id;render();
+        window.scrollTo({top:0,behavior:"smooth"});
+        toast(existing?"İlan güncellendi":"İlan eklendi");playSound("save");
+      }else{
+        submit.disabled=false;submit.textContent=existing?"Değişiklikleri kaydet":"İlanı yayınla";
+        error.textContent="İlan kaydedilemedi. Lütfen tekrar dene.";
+        error.classList.remove("hidden");
+      }
+    });
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&state.modal)closeModal();});
+    const savedFavorites=read(FAV_KEY,[]);
+    state.favorites=Array.isArray(savedFavorites)?savedFavorites.filter(value=>typeof value==="string"):[];
+    const savedCompare=read(COMPARE_KEY,[]);
+    state.compare=Array.isArray(savedCompare)?[...new Set(savedCompare.filter(value=>typeof value==="string"))].slice(0,4):[];
+    init();
+  </script>
+</body>
+</html>
